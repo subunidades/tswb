@@ -22,6 +22,11 @@ application. `interop/main.go` regenerates the Go-signed vectors (needs Go 1.27 
 `tswb-worker` runs queued jobs. For now a job just returns its input as a signed artifact.
 The server speaks plain HTTP on 127.0.0.1 and needs a TLS proxy in front.
 
+## Test page
+
+CI publishes `web/` with the Wasm decoder to GitHub Pages. It verifies a signed file in the browser.
+The page takes the public key from a file for testing. A real application must pin it.
+
 ## Try it (Linux, after `bash test.sh` on a system with OpenSSL 3.5)
 
     build/tswb-worker keygen seed.key public.bin     # throwaway test key

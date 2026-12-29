@@ -20,7 +20,7 @@ em++ -std=c++20 -Oz -flto -Wall -Wextra -Werror \
   "$root/src/tswb.cpp" "$root/src/mldsa.cpp" "$root/wasm/bindings.cpp" \
   "$cache/lib/libcrypto.a" "$cache/lib/libzstd.a" -lembind -Wl,--gc-sections \
   -sMODULARIZE=1 -sEXPORT_NAME=createTswb -sENVIRONMENT=web,worker,node \
-  -sFILESYSTEM=0 -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=256MB -o "$work/tswb.js"
+  -sFILESYSTEM=0 -sDYNAMIC_EXECUTION=0 -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=256MB -o "$work/tswb.js"
 
 node "$root/wasm/test.cjs" "$work/tswb.js" "$root/tests/vectors"
 
@@ -36,3 +36,10 @@ rm -rf "$out/assets" && mkdir -p "$out/assets/$hash"
 cp "$work/tswb.js" "$work/tswb.wasm" "$out/assets/$hash/"
 printf '{"release":"%s","files":["assets/%s/tswb.js","assets/%s/tswb.wasm"]}\n' \
   "$hash" "$hash" "$hash" >"$out/manifest.json"
+
+# The test page, ready for GitHub Pages.
+rm -rf "$out/site" && mkdir -p "$out/site/sample"
+cp -r "$out/assets" "$out/site/"
+cp "$root/web/app.js" "$root/web/style.css" "$out/site/"
+sed "s/__RELEASE__/$hash/" "$root/web/index.html" >"$out/site/index.html"
+cp "$root"/tests/vectors/{public.bin,zstd.tswb,zstd.sig} "$out/site/sample/"

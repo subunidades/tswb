@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'">
+<title>TSWB verifier (test page)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>TSWB verifier</h1>
+  <p>A test page. Files stay on this device. “Verified” means the file matches the public key
+     <em>you choose</em>, so only use a key you trust.</p>
+  <p><button id="sample" disabled>Try the sample</button>
+     <button id="tamper" disabled>Try a tampered sample</button></p>
+  <h2>Your own files</h2>
+  <label>Signed file (.tswb) <input type="file" id="box"></label>
+  <label>Signature (.sig) <input type="file" id="sig"></label>
+  <label>Public key (public.bin) <input type="file" id="key"></label>
+  <p><button id="verify" disabled>Verify</button></p>
+  <p id="status" role="status">Loading the decoder…</p>
+  <pre id="preview"></pre>
+</main>
+<script src="assets/__RELEASE__/tswb.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
