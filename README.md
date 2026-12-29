@@ -6,7 +6,10 @@ Prototype only, not independently audited. Artifacts carry detached ML-DSA-87 si
 (`tswb/mldsa.hpp`).
 
 Needs CMake, a C++20 compiler, OpenSSL 3.5 or later and zstd.
-With an older OpenSSL, `test.sh` uses Docker.
+`test.sh` uses Docker when OpenSSL is older or Emscripten is missing.
+
+The Wasm build exports `decode(bytes, publicKey, signature)`. Pin the public key in the
+application. `interop/main.go` regenerates the Go-signed vectors (needs Go 1.27 and `zstd`).
 
     bash test.sh
 

@@ -1,16 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-# ML-DSA needs OpenSSL 3.5. On older systems, run the tests in a Debian container.
-if ! printf '#include <openssl/opensslv.h>\n#if OPENSSL_VERSION_NUMBER < 0x30500000L\n#error old\n#endif\n' |
-  g++ -E -x c++ ${OPENSSL_ROOT_DIR:+-I"$OPENSSL_ROOT_DIR/include"} - >/dev/null 2>&1; then
-  if [ -f /.dockerenv ]; then echo "OpenSSL 3.5 or later is required" >&2; exit 1; fi
-  exec docker run --rm -v "$PWD":/src:ro debian:trixie bash -ec '
-    apt-get update -qq
-    apt-get install -y -qq cmake g++ make libssl-dev libzstd-dev >/dev/null
-    cp -r /src /tmp/work && rm -rf /tmp/work/build && cd /tmp/work && bash test.sh'
-fi
-
-cmake -S . -B build -DTSWB_SANITIZE=ON
-cmake --build build -j
-ctest --test-dir build --output-on-failure
+cd "$(dirname "$0")"
+bash native-test.sh
+bash wasm/test.sh
