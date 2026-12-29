@@ -20,7 +20,12 @@
 - Real size limits. The defaults in `Limits` are placeholders.
 - Whether `pq-id` (Go, gRPC) stays as the identity service beside the C++ API.
 
+## Worker
+- It is a separate process, so the HTTP server never holds the signing seed.
+- A failed job is not retried. The same request returns that failed job.
+
 ## Next
-1. Worker: read the outbox, run the job, sign, call `Store::complete`.
+1. Replace the placeholder job (`server/worker.cpp`) with real processing and a real `kind`.
+   Decide where the signing seed lives; a file is for testing only.
 2. TLS, real token issuance, rate limits.
 3. Remaining release gates and canary rollout (design 5.3, 5.4).

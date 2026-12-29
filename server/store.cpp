@@ -175,10 +175,13 @@ Response Store::record(const Principal& who, const std::string& key, const std::
 Response Store::job(const Principal& who, const std::string& id) {
   std::lock_guard lock(db_mutex_);
   Query q(db_,
-          "SELECT id, container_sha, payload_sha, signature FROM jobs "
+          "SELECT id, container_sha, payload_sha, signature,"
+          " (SELECT sent FROM outbox WHERE job_id=jobs.id) FROM jobs "
           "WHERE id=? AND tenant=? AND subject=?",
           {id, who.tenant, who.subject});
   if (!q.step()) return problem(404, "not-found", "No such job");
+  if (q.text(4) == "2")
+    return {200, "application/json", "{\"job_id\":\"" + q.text(0) + "\",\"status\":\"failed\"}"};
   if (q.text(1).empty())
     return {200, "application/json", "{\"job_id\":\"" + q.text(0) + "\",\"status\":\"queued\"}"};
   return {200, "application/json",
@@ -193,6 +196,18 @@ std::optional<std::string> Store::artifact(const Principal& who, const std::stri
           {sha, who.tenant, who.subject});
   if (!q.step()) return std::nullopt;
   return q.text(0);
+}
+
+std::optional<Queued> Store::next() {
+  std::lock_guard lock(db_mutex_);
+  Query q(db_, "SELECT job_id, payload FROM outbox WHERE sent=0 ORDER BY rowid LIMIT 1", {});
+  if (!q.step()) return std::nullopt;
+  return Queued{q.text(0), q.text(1)};
+}
+
+void Store::fail(const std::string& job_id) {
+  std::lock_guard lock(db_mutex_);
+  Query(db_, "UPDATE outbox SET sent=2 WHERE job_id=? AND sent=0", {job_id}).step();
 }
 
 bool Store::complete(const std::string& job_id, Bytes container, Bytes signature) {

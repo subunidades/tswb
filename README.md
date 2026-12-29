@@ -19,8 +19,16 @@ application. `interop/main.go` regenerates the Go-signed vectors (needs Go 1.27 
 2. `wasm/`: browser decoder. CI saves it as `assets/<content hash>/` with a `manifest.json`.
 3. `server/`: `POST /v1/jobs`, `GET /v1/jobs/{id}`, `GET /v1/artifacts/{sha256}`.
 
-The server has no worker yet, so jobs stay queued until something calls `Store::complete`.
-It speaks plain HTTP on 127.0.0.1 and needs a TLS proxy in front. See `server/main.cpp`
-for its settings.
+`tswb-worker` runs queued jobs. For now a job just returns its input as a signed artifact.
+The server speaks plain HTTP on 127.0.0.1 and needs a TLS proxy in front.
+
+## Try it (Linux, after `bash test.sh` on a system with OpenSSL 3.5)
+
+    build/tswb-worker keygen seed.key public.bin     # throwaway test key
+    export TSWB_DB=tswb.db TSWB_PUBLIC_KEY=public.bin
+    export TOKEN="$(openssl rand -hex 32)"
+    TSWB_TOKENS="$TOKEN:demo:me" build/tswb-server &
+    TSWB_SEED=seed.key build/tswb-worker &
+    curl -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: 1" -d hello localhost:8080/v1/jobs
 
 See [docs/decisions.md](docs/decisions.md). License: Apache 2.0.

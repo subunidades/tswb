@@ -4,6 +4,7 @@
 
 #include "http.hpp"
 #include "tswb/mldsa.hpp"
+#include "worker.hpp"
 
 using namespace tswb::server;
 using Buf = std::vector<std::uint8_t>;
@@ -71,6 +72,37 @@ int main() {
   headers.emplace("Idempotency-Key", "h1");
   r = client.Post("/v1/jobs", headers, "over http", "application/octet-stream");
   check("post", r && r->status == 202);
+
+  // End to end: submit over HTTP, run the worker, download and verify as a client would.
+  check("backlog", run_one(store, seed) && run_one(store, seed) && !run_one(store, seed));
+  const auto field = [](const std::string& json, const std::string& name) {
+    const auto at = json.find("\"" + name + "\":\"");
+    if (at == std::string::npos) return std::string();
+    const auto from = at + name.size() + 4;
+    return json.substr(from, json.find('"', from) - from);
+  };
+  headers = auth(token);
+  headers.emplace("Idempotency-Key", "e2e");
+  r = client.Post("/v1/jobs", headers, "end to end input", "application/octet-stream");
+  const std::string job = r ? field(r->body, "job_id") : "";
+  check("worker ran", run_one(store, seed));
+  r = client.Get("/v1/jobs/" + job, auth(token));
+  const std::string status = r ? r->body : "";
+  const std::string hex = field(status, "signature");
+  Buf signature;
+  for (std::size_t i = 0; i + 1 < hex.size(); i += 2)
+    signature.push_back(std::uint8_t(std::stoi(hex.substr(i, 2), nullptr, 16)));
+  r = client.Get(field(status, "result_url"), auth(token));
+  const Buf download = r ? Buf(r->body.begin(), r->body.end()) : Buf();
+  const auto result = tswb::decode(download, tswb::mldsa87_verifier(tswb::mldsa87_public_key(seed), signature));
+  check("verified download", result.error == tswb::Error::ok && result.artifact.kind == kPlaceholderKind &&
+                                 std::string(result.artifact.payload.begin(), result.artifact.payload.end()) ==
+                                     "end to end input");
+
+  // A job the worker cannot finish must not block the queue.
+  const auto doomed = store.submit(alice, "bad", "cannot be signed");
+  check("bad worker key", run_one(store, Buf(tswb::kSeedSize, 9)) && !run_one(store, seed));
+  check("failed status", store.job(alice, id_of(doomed)).body.find("failed") != std::string::npos);
 
   http.stop();
   server.join();

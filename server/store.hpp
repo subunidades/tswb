@@ -16,6 +16,10 @@ struct Principal {
   std::string tenant, subject;
 };
 
+struct Queued {
+  std::string id, payload;
+};
+
 struct Response {
   int status;
   std::string content_type, body;
@@ -38,6 +42,11 @@ class Store {
   Response submit(const Principal& who, const std::string& key, const std::string& payload);
   Response job(const Principal& who, const std::string& id);
   std::optional<std::string> artifact(const Principal& who, const std::string& container_sha256);
+
+  // For the worker: the oldest job still waiting, if any.
+  std::optional<Queued> next();
+  // For the worker: take a job that cannot be completed out of the queue.
+  void fail(const std::string& job_id);
 
   // For the worker. Stores the artifact only if its signature and contents verify.
   bool complete(const std::string& job_id, Bytes container, Bytes signature);
