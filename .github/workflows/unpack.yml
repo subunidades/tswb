@@ -24,12 +24,29 @@ jobs:
             echo "UNPACKED=1" >> "$GITHUB_ENV"
           fi
 
+      - name: Restore Wasm libraries
+        if: hashFiles('wasm/deps.sh') != ''
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/wasm-deps
+          key: wasm-deps-${{ hashFiles('wasm/deps.sh') }}
+
       - name: Test
         if: hashFiles('test.sh') != ''
+        env:
+          TSWB_WASM_CACHE: ${{ runner.temp }}/wasm-deps
         run: |
           sudo apt-get update
           sudo apt-get install -y libssl-dev libzstd-dev
           bash test.sh
+
+      - name: Save Wasm build
+        if: hashFiles('build/out/manifest.json') != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: tswb-wasm
+          path: build/out
+          if-no-files-found: error
 
       - name: Commit and push
         if: env.UNPACKED == '1'
