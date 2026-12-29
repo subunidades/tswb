@@ -4,12 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'">
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; media-src blob:">
 <title>TSWB verifier (test page)</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
+  <h1>Voice recorder</h1>
+  <p>Your recording stays on this device. It is not signed or sent anywhere yet.</p>
+  <p><button id="record">Record</button></p>
+  <p id="voice-status" role="status">Ready to record.</p>
+  <div id="result" hidden>
+    <audio id="player" controls></audio>
+    <label>Trim start <input type="range" id="start" min="0" max="100" value="0"></label>
+    <label>Trim end <input type="range" id="end" min="0" max="100" value="100"></label>
+    <label><input type="checkbox" id="level" checked> Even out the volume</label>
+    <p><a id="save" download="voice.wav">Save recording</a></p>
+  </div>
   <h1>TSWB verifier</h1>
   <p>A test page. Files stay on this device. “Verified” means the file matches the public key
      <em>you choose</em>, so only use a key you trust.</p>
@@ -25,5 +36,6 @@
 </main>
 <script src="assets/__RELEASE__/tswb.js"></script>
 <script src="app.js"></script>
+<script src="recorder.js"></script>
 </body>
 </html>
