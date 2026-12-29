@@ -12,12 +12,15 @@
 ## Still open
 - Key IDs, key rotation and where the signing seed is stored.
 - Interop covers Go signing and C++/Wasm verification. These are not official NIST vectors.
-- Wasm size is about 1.8 MB, mostly dependencies. No size gate is set yet.
+- Wasm is about 800 KB, mostly dependencies. CI fails above 900,000 bytes.
+- Idempotency keys last 24 h. The request hash covers the raw body, not a canonical form.
+- An identical request under a new key returns the same job (design 3.2 ledger rule).
+- `result_url` needs the bearer token. It is not a separate short-lived signed URL.
 - `kind` values (design 6.2). Callers must reject kinds they do not know.
 - Real size limits. The defaults in `Limits` are placeholders.
 - Whether `pq-id` (Go, gRPC) stays as the identity service beside the C++ API.
 
 ## Next
-1. Trim the Wasm size and publish it under content-hashed URLs.
-2. HTTP API (design 3): idempotency, ledger and outbox, artifact authorization.
-3. Release pipeline and gates (design 5).
+1. Worker: read the outbox, run the job, sign, call `Store::complete`.
+2. TLS, real token issuance, rate limits.
+3. Remaining release gates and canary rollout (design 5.3, 5.4).
