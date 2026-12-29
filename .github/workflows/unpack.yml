@@ -10,6 +10,8 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-24.04
+    outputs:
+      site: ${{ steps.site.outputs.ready }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -48,6 +50,17 @@ jobs:
           path: build/out
           if-no-files-found: error
 
+      - name: Check for test page
+        id: site
+        if: hashFiles('build/out/site/index.html') != ''
+        run: echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Package test page
+        if: steps.site.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/out/site
+
       - name: Commit and push
         if: env.UNPACKED == '1'
         env:
@@ -58,3 +71,17 @@ jobs:
           git add -A
           git commit -m "Unpack tswb.zip"
           git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
+
+  pages:
+    needs: run
+    if: needs.run.outputs.site == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
