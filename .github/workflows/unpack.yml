@@ -1,0 +1,43 @@
+name: Unpack and test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Unpack
+        run: |
+          if [ -f tswb.zip ]; then
+            unzip -q tswb.zip 'tswb/*' -x 'tswb/.git/*' 'tswb/.github/*' -d "$RUNNER_TEMP"
+            cp -a "$RUNNER_TEMP/tswb/." .
+            rm tswb.zip
+            echo "UNPACKED=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Test
+        if: hashFiles('test.sh') != ''
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libssl-dev libzstd-dev
+          bash test.sh
+
+      - name: Commit and push
+        if: env.UNPACKED == '1'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack tswb.zip"
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
