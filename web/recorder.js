@@ -29,7 +29,9 @@
       if (peak > 0) clip = clip.map((v) => v * Math.min(0.9 / peak, 10));
     }
     if (url) URL.revokeObjectURL(url);
-    url = URL.createObjectURL(wav(clip));
+    window.currentClip = wav(clip);
+    document.dispatchEvent(new Event('clipchange'));
+    url = URL.createObjectURL(window.currentClip);
     $('player').src = url;
     $('save').href = url;
     $('result').hidden = false;
@@ -70,9 +72,11 @@
       timer = setTimeout(stop, MAX_SECONDS * 1000);
       $('record').textContent = 'Stop';
       $('result').hidden = true;
+      window.currentClip = null;
+      document.dispatchEvent(new Event('clipchange'));
       say('Recording… up to 30 seconds.');
     } catch {
-      say('Microphone unavailable. Allow access in Safari and try again.');
+      say('Microphone unavailable. Allow microphone access and try again.');
     } finally {
       $('record').disabled = false;
     }

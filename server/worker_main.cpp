@@ -1,13 +1,12 @@
 // tswb-worker keygen SEED PUBLIC   write a new test key pair
 // tswb-worker                      run jobs; TSWB_SEED=file  TSWB_DB=file
-#include <fcntl.h>
 #include <openssl/rand.h>
-#include <unistd.h>
 
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -18,12 +17,15 @@
 
 namespace {
 
-// Never overwrites an existing file.
-bool write_new(const char* path, const std::vector<std::uint8_t>& data, mode_t mode) {
-  const int fd = open(path, O_WRONLY | O_CREAT | O_EXCL, mode);
-  if (fd < 0) return false;
-  const bool ok = write(fd, data.data(), data.size()) == static_cast<ssize_t>(data.size());
-  return close(fd) == 0 && ok;
+// Standard C++ only. Never overwrites an existing file.
+bool write_new(const char* path, const std::vector<std::uint8_t>& data, bool secret) {
+  std::FILE* f = std::fopen(path, "wbx");
+  if (!f) return false;
+  std::error_code error;
+  if (secret)  // owner only, set before the secret is written
+    std::filesystem::permissions(path, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write, error);
+  const bool ok = !error && std::fwrite(data.data(), 1, data.size(), f) == data.size();
+  return std::fclose(f) == 0 && ok;
 }
 
 }  // namespace
@@ -32,8 +34,8 @@ int main(int argc, char** argv) {
   using namespace tswb::server;
   if (argc == 4 && std::string(argv[1]) == "keygen") {
     std::vector<std::uint8_t> seed(tswb::kSeedSize);
-    if (RAND_bytes(seed.data(), int(seed.size())) != 1 || !write_new(argv[2], seed, 0600) ||
-        !write_new(argv[3], tswb::mldsa87_public_key(seed), 0644)) {
+    if (RAND_bytes(seed.data(), int(seed.size())) != 1 || !write_new(argv[2], seed, true) ||
+        !write_new(argv[3], tswb::mldsa87_public_key(seed), false)) {
       std::fputs("keygen failed (do the files already exist?)\n", stderr);
       return 1;
     }

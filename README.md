@@ -26,6 +26,9 @@ The server speaks plain HTTP on 127.0.0.1 and needs a TLS proxy in front.
 
 CI publishes `web/` with the Wasm decoder to GitHub Pages. It verifies a signed file in the browser.
 The page takes the public key from a file for testing. A real application must pin it.
+It also records a clip and approves it with a passkey (not a TSWB signature). The page uses only
+web standards. CI builds and tests the native code on Linux, Windows and macOS. On Windows, restrict access to
+the seed file yourself: the worker cannot set owner-only permissions there.
 
 ## Try it (Linux, after `bash test.sh` on a system with OpenSSL 3.5)
 

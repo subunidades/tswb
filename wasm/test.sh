@@ -40,6 +40,6 @@ printf '{"release":"%s","files":["assets/%s/tswb.js","assets/%s/tswb.wasm"]}\n' 
 # The test page, ready for GitHub Pages.
 rm -rf "$out/site" && mkdir -p "$out/site/sample"
 cp -r "$out/assets" "$out/site/"
-cp "$root/web/app.js" "$root/web/recorder.js" "$root/web/style.css" "$out/site/"
+cp "$root/web/app.js" "$root/web/recorder.js" "$root/web/sign.js" "$root/web/style.css" "$out/site/"
 sed "s/__RELEASE__/$hash/" "$root/web/index.html" >"$out/site/index.html"
 cp "$root"/tests/vectors/{public.bin,zstd.tswb,zstd.sig} "$out/site/sample/"

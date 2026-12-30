@@ -11,7 +11,7 @@
 <body>
 <main>
   <h1>Voice recorder</h1>
-  <p>Your recording stays on this device. It is not signed or sent anywhere yet.</p>
+  <p>Your recording stays on this device. Nothing is uploaded.</p>
   <p><button id="record">Record</button></p>
   <p id="voice-status" role="status">Ready to record.</p>
   <div id="result" hidden>
@@ -21,6 +21,18 @@
     <label><input type="checkbox" id="level" checked> Even out the volume</label>
     <p><a id="save" download="voice.wav">Save recording</a></p>
   </div>
+  <h2>Approve with a passkey</h2>
+  <p>This shows that the holder of your passkey approved the clip. It does not prove who is speaking.</p>
+  <p><button id="create">Create passkey</button> <button id="approve">Approve recording</button></p>
+  <p id="fingerprint"></p>
+  <p><a id="save-key" hidden>Save public key</a></p>
+  <p><a id="save-signature" hidden>Save signature</a></p>
+  <h2>Check a recording</h2>
+  <label>Recording (.wav) <input type="file" id="check-audio"></label>
+  <label>Signature (.sig.json) <input type="file" id="check-sig"></label>
+  <label>Signer’s public key (not needed for your own) <input type="file" id="check-key"></label>
+  <p><button id="check">Check recording</button></p>
+  <p id="sign-status" role="status"></p>
   <h1>TSWB verifier</h1>
   <p>A test page. Files stay on this device. “Verified” means the file matches the public key
      <em>you choose</em>, so only use a key you trust.</p>
@@ -37,5 +49,6 @@
 <script src="assets/__RELEASE__/tswb.js"></script>
 <script src="app.js"></script>
 <script src="recorder.js"></script>
+<script src="sign.js"></script>
 </body>
 </html>
