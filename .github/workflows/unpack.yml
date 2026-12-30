@@ -85,3 +85,21 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  platforms:
+    needs: run
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main # includes what the run job just unpacked
+          persist-credentials: false
+      - name: Build and test
+        shell: bash
+        run: if [ -f platform-test.sh ]; then bash platform-test.sh; fi
